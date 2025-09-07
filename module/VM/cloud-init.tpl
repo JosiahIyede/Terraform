@@ -1,0 +1,5 @@
+#cloud-config
+package_upgrade: true
+runcmd:
+  - apt-get update
+  - apt-get install -y nginx

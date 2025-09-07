@@ -1,0 +1,44 @@
+name: Terraform Plan
+
+on:
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v2
+        with:
+          terraform_version: 1.5.7
+
+      - name: Azure Login
+        uses: azure/login@v1
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Terraform Init
+        run: |
+          cd terraform
+          terraform init \
+            -backend-config="resource_group_name=${{ secrets.AZURE_BACKEND_RG }}" \
+            -backend-config="storage_account_name=${{ secrets.AZURE_BACKEND_STORAGE }}" \
+            -backend-config="container_name=${{ secrets.AZURE_BACKEND_CONTAINER }}" \
+            -backend-config="key=${{ secrets.TF_STATE_KEY }}"
+
+      - name: Terraform Validate
+        run: cd terraform && terraform validate
+
+      - name: Terraform Plan
+        run: cd terraform && terraform plan -no-color -out=tfplan -var="ssh_public_key=${{ secrets.TF_VAR_ssh_public_key }}"
+
+      - name: Upload Plan
+        uses: actions/upload-artifact@v4
+        with:
+          name: tfplan
+          path: terraform/tfplan
